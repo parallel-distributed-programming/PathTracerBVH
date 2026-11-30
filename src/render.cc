@@ -32,7 +32,10 @@ Vec3 trace_path(const Scene& scene, Ray r, const RenderParams& p, Rng& rng, uint
 
 std::vector<Vec3> render(const Scene& scene, const RenderParams& p, uint64_t& rays) {
   std::vector<Vec3> img(p.width * p.height);
-  rays = 0;
+  rays = 0; 
+  // Rows run in parallel: each pixel is written by exactly one thread,
+  // and per-thread ray counts are summed by the reduction.
+  #pragma omp parallel for reduction(+:rays)
   for (int py = 0; py < p.height; py++) {
     for (int px = 0; px < p.width; px++) {
       uint64_t pixel = (uint64_t)py * p.width + px;
