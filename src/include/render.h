@@ -16,6 +16,12 @@ struct RenderParams {
 // `rays` is incremented by the number of rays cast (for Mrays/s statistics).
 Vec3 trace_path(const Scene& scene, Ray r, const RenderParams& p, Rng& rng, uint64_t& rays);
 
+// Color of pixel (px, py): the average of p.spp path samples.
+// `rays` is incremented by the number of rays cast.
+// The result depends only on the arguments, so pixels can be computed
+// in any order and by any thread.
+Vec3 render_pixel(const Scene& scene, const RenderParams& p, int px, int py, uint64_t& rays);
+
 // Render the full image; returns linear RGB, row-major (top row first),
 // size width*height. `rays` returns the total number of rays cast.
 // This loop over pixels/samples is the main target for parallelization.
