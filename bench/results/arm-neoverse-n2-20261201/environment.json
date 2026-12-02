@@ -1,0 +1,100 @@
+{
+  "status": "completed",
+  "started_at_utc": "2026-12-01T07:03:11.626360+00:00",
+  "finished_at_utc": "2026-12-01T07:03:47.677211+00:00",
+  "baseline_commit": "af4049c1bae16719848907e3b42590891a20ac90",
+  "repository_commit": "af4049c1bae16719848907e3b42590891a20ac90",
+  "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+  "compiler_flags": [
+    "-std=c++17",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-fopenmp"
+  ],
+  "machine": "aarch64",
+  "logical_cpus": 32,
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "openmp_environment": {
+    "OMP_DYNAMIC": "FALSE",
+    "OMP_PLACES": "cores",
+    "OMP_PROC_BIND": "close"
+  },
+  "source_sha256": {
+    "src/bvh.cc": "05ae00fb5bc7cb9eec0bf861c59c9b3caefd2f7451670bd279731fac09f4bdc9",
+    "src/geometry.cc": "273fdd18e5bfc7fabf570130f7ba474a1a860e82fc9296bb0b8603c5aba13941",
+    "src/scene.cc": "0fcf69873807e68c1d0a34e7829eea17b9abeff7812c6b29b3aeb8a4803fff54",
+    "src/include/bvh.h": "370907a7f0730bad552cef726498118826d50479279f7634a8b0e54135b92389",
+    "src/include/geometry.h": "a4af072b44a2b1f38859eeca1d10566ba81a489282110ca0ce511fb43e066a56",
+    "src/include/image.h": "8a1533f1255b8f3d920fbc964bea8df121491780aab41d632681b2b64302e1f3",
+    "src/include/material.h": "71c8e9fdc9828692876e422f64f6712e001fdac876ebb739603ceb51b670ff45",
+    "src/include/render.h": "3a6582839995cd71ce20972477045fe62d9f1a7444ba9e7848c8bea9ff7009e6",
+    "src/include/rng.h": "eb262759425c99fe79b6825d3a2ed02413899df074223815704e922a73efc13a",
+    "src/include/scene.h": "b1373d06fe5160c1af0bc7ebe8834dd71faca5bda1067fb5b473b2a408d469ea",
+    "src/include/vec3.h": "11ae824b9048a24f392b19b8e8bd157987efa41999077f72ca03a342142b1fb3"
+  },
+  "baseline_source_sha256": {
+    "src/bvh.cc": "ae0e67083141e7500abb8197ef308b671dd6acecf80aa6b027a4976a12e07695",
+    "src/geometry.cc": "273fdd18e5bfc7fabf570130f7ba474a1a860e82fc9296bb0b8603c5aba13941",
+    "src/scene.cc": "8e54fa740810c83e386665f0396e795fa0b78af61057f0d1e0bcf61458f81203",
+    "src/include/bvh.h": "9fcfed4607b409bc97d14cd6dae00c66090cde87537a9045f3ee989005646773",
+    "src/include/geometry.h": "a4af072b44a2b1f38859eeca1d10566ba81a489282110ca0ce511fb43e066a56",
+    "src/include/image.h": "8a1533f1255b8f3d920fbc964bea8df121491780aab41d632681b2b64302e1f3",
+    "src/include/material.h": "71c8e9fdc9828692876e422f64f6712e001fdac876ebb739603ceb51b670ff45",
+    "src/include/render.h": "3a6582839995cd71ce20972477045fe62d9f1a7444ba9e7848c8bea9ff7009e6",
+    "src/include/rng.h": "eb262759425c99fe79b6825d3a2ed02413899df074223815704e922a73efc13a",
+    "src/include/scene.h": "cbf9945940584ade5f8b7e1f195a69fd07d94186769505aeaf7df7aa3639ad87",
+    "src/include/vec3.h": "11ae824b9048a24f392b19b8e8bd157987efa41999077f72ca03a342142b1fb3"
+  },
+  "driver_sha256": "18b9edd5d3e9b5d7c0f08cbb75d7e6bfe0b9e90d94912ea50036f3df71e365bb",
+  "runner_sha256": "205fbca8f1b653f23ce3da9bebd011163336b04dc5e4ed5ff94cb6a7b380ec9e",
+  "details": [
+    3,
+    5,
+    6,
+    7
+  ],
+  "threads": [
+    1,
+    2,
+    4,
+    8,
+    16
+  ],
+  "cutoffs": [
+    512,
+    2048,
+    8192
+  ],
+  "repeats": 5,
+  "warmups": 1,
+  "shuffle_seed": 20261201,
+  "timing_scope": "Complete BVH::build call on a fresh object, including allocations, index/centroid initialization and internal temporary cleanup; excludes scene generation, statistics/output and final BVH destruction.",
+  "input_reset": "Geometry remains immutable in original order; each build initializes its own tri_index. Allocator and cache state are warmed, not reset.",
+  "actual_threads_scope": "For OpenMP inputs with triangle count > cutoff, an untimed runtime-team probe with dynamic adjustment disabled; matches the builder root-entry condition. Serial and small-cutoff-path builds report one.",
+  "comparisons": "speedup_vs_original = original serial median / candidate median; speedup_vs_new_serial uses revised serial; scaling_vs_omp1 uses matching detail and cutoff.",
+  "completed_configurations": 68,
+  "summary_rows": 68,
+  "system": "taulec ARM environment",
+  "cpu_model": "ARM Neoverse-N2",
+  "measured_source_note": "Measurements used af4049c plus the OpenMP BVH implementation before integration of later renderer/build commits. The benchmark, BVH, geometry and scene source files are unchanged by that integration.",
+  "raw_sha256": "64407b856ec23f24b4f62279ed35b61b1a61c13d33b5f3bc076d29f05dff15b6",
+  "summary_sha256": "d6006ee9828ea3df9c8ec07e8e0250bf39d3432c90bbd16c40fd9058bef7347b"
+}

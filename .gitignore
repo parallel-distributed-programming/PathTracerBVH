@@ -1,5 +1,9 @@
 /build/
 /pt
+/pt_omp
+/bench-results/
+/benchmark-results/
+__pycache__/
 *.ppm
 *.pfm
 /.vs

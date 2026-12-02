@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <array>
 #include <map>
+#include <chrono>
 
 static const double kPi = 3.14159265358979323846;
 
@@ -93,7 +94,10 @@ static void add_cornell_box(Scene& s) {
   s.camera = {Vec3(0, 1, 3.4), Vec3(0, 1, 0), Vec3(0, 1, 0), 40.0};
 }
 
-Scene build_scene(int scene_id, int detail) {
+Scene build_scene(int scene_id, int detail, const BVHBuildOptions& bvh_options,
+                  SceneBuildTimings* timings) {
+  using Clock = std::chrono::steady_clock;
+  const auto scene_start = Clock::now();
   Scene s;
   if (scene_id == 0 || scene_id == 1) {
     add_cornell_box(s);
@@ -116,6 +120,12 @@ Scene build_scene(int scene_id, int detail) {
     fprintf(stderr, "unknown scene id %d\n", scene_id);
     exit(1);
   }
-  s.bvh.build(s.triangles, 4);
+  const auto bvh_start = Clock::now();
+  s.bvh.build(s.triangles, 4, bvh_options);
+  const auto bvh_end = Clock::now();
+  if (timings) {
+    timings->scene_seconds = std::chrono::duration<double>(bvh_start - scene_start).count();
+    timings->bvh_seconds = std::chrono::duration<double>(bvh_end - bvh_start).count();
+  }
   return s;
 }

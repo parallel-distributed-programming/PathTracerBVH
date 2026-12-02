@@ -29,7 +29,13 @@ struct Scene {
 //   0 : Cornell box + analytic spheres (sanity check, known appearance)
 //   1 : Cornell box + icosphere meshes, 20 * 4^detail triangles each (BVH workload)
 //   2 : furnace test (white diffuse icosphere in uniform white environment)
-Scene build_scene(int scene_id, int detail);
+struct SceneBuildTimings {
+  double scene_seconds = 0;
+  double bvh_seconds = 0;
+};
+
+Scene build_scene(int scene_id, int detail, const BVHBuildOptions& bvh_options = {},
+                  SceneBuildTimings* timings = nullptr);
 
 // Helpers for building geometry
 void add_quad(Scene& s, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int mat);  // a,b,c,d counter-clockwise

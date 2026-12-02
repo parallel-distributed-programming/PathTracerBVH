@@ -92,6 +92,8 @@ make -j
 | -d | max bounces | 8 |
 | -S | scene id (0, 1, 2) | 0 |
 | -D | mesh detail (20*4^D triangles per object) | 3 |
+| -b | BVH builder: serial or omp (`make openmp` builds `pt_omp`) | omp in OpenMP builds; otherwise serial |
+| -c | triangle-count threshold for OpenMP tasks | 2048 |
 | -o | output PPM | image.ppm |
 | -p | also write the linear float image (PFM) | none |
 | -r | reference PFM; print RMSE against it | none |
