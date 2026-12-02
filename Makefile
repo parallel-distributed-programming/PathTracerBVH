@@ -1,5 +1,9 @@
 CXXFLAGS ?= -O3 -Wall
 
+ifeq ($(OPENMP),1)
+OMPFLAGS ?= -fopenmp
+endif
+
 sources := bvh.cc geometry.cc image.cc main.cc material.cc render.cc scene.cc
 objects := $(sources:%.cc=build/%.o)
 
@@ -7,10 +11,10 @@ objects := $(sources:%.cc=build/%.o)
 all: pt
 
 pt: $(objects) Makefile
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(objects) $(LDLIBS)
+	$(CXX) $(CXXFLAGS) $(OMPFLAGS) $(LDFLAGS) -o $@ $(objects) $(LDLIBS)
 
 build/%.o: src/%.cc Makefile | build
-	$(CXX) -Isrc/include $(CPPFLAGS) -std=c++17 $(CXXFLAGS) -MMD -MP -c $< -o $@
+	$(CXX) -Isrc/include $(CPPFLAGS) -std=c++17 $(CXXFLAGS) $(OMPFLAGS) -MMD -MP -c $< -o $@
 
 build:
 	mkdir -p $@
