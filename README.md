@@ -35,11 +35,14 @@ make clean && make -j OPENMP=1
 THREADS="1 2 4 8 16" REPS=3 bash scripts/bench.sh -S 1 -D 5 -w 128 -h 128 -s 64 > results.csv
 ```
 
-`scripts/bench.sh` runs `./pt` for each thread count and repetition and
+`scripts/bench.sh` runs `./pt` for each thread count and repetition and 
 prints one CSV row per run: host, OpenMP on/off, threads, scene settings,
-build and render time, rays, Mrays/s, checksum, and RMSE when `-r` is given.
+build and render time, rays, Mrays/s, checksum, the furnace error for 
+scene 2, and RMSE when -r is given.
 Every value is read from pt's own output, so a row also shows whether pt was
 built with OpenMP.
+
+A summary of each run is printed on screen; the ray count and checksum must match the first run, and any run that differs is marked.
 
 Implementation files are in `src/`, and headers are in `src/include/`. See the [assignment and command-line options](src/problem.md).
 
