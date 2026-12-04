@@ -3,3 +3,5 @@
 *.ppm
 *.pfm
 /.vs
+*.csv
+*.ini

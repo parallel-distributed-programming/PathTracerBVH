@@ -11,6 +11,10 @@
 #include <cstring>
 #include <string>
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
 static void usage(const char* prog) {
   fprintf(stderr,
           "usage: %s [options]\n"
@@ -62,6 +66,13 @@ int main(int argc, char** argv) {
   printf("scene=%d detail=%d triangles=%zu spheres=%zu bvh_nodes=%zu bvh_depth=%d\n", scene_id, detail,
          scene.triangles.size(), scene.spheres.size(), scene.bvh.nodes.size(), scene.bvh.depth());
   printf("size=%dx%d spp=%d max_depth=%d\n", p.width, p.height, p.spp, p.max_depth);
+
+ #ifdef _OPENMP
+  printf("openmp: on, threads=%d\n", omp_get_max_threads());
+#else
+  printf("openmp: off\n");
+#endif
+
   printf("build %.3f s, render %.3f s\n", build_s, render_s);
   printf("rays=%" PRIu64 " (%.2f per sample), %.3f Mrays/s\n", rays,
          (double)rays / ((double)p.width * p.height * p.spp), rays / render_s * 1e-6);
