@@ -1,5 +1,13 @@
 # BVH construction on Miyabi-C
 
+These are historical measurements of the renderer before MIS and smooth shading.
+The measured construction sources are preserved in commit
+[`7dbddce`](https://github.com/parallel-distributed-programming/PathTracerBVH/tree/7dbddcec1dd558de0b4a64b23f0ca9685bb41215).
+Use that revision in a separate checkout to reproduce this experiment and its
+`88c317a` image comparisons. For current integration checks, compare against the
+current pre-change `main` renderer with the same compiler and settings; its
+Cornell-box images intentionally differ from the historical reference.
+
 The OpenMP builder was retested on Miyabi-C on December 2, 2026. For Scene 1 D7
 (983,052 triangles), 16 threads with the default task cutoff of 2048 reduced
 construction time from **464.94 ms to 65.87 ms**, a **7.06x speedup** over the

@@ -1,2 +1,3 @@
+*.sh text eol=lf
 # Preserve CSV bytes (including the writer's CRLF) for recorded SHA-256 hashes.
 bench/results/**/*.csv -text whitespace=cr-at-eol

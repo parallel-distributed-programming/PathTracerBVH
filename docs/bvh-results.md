@@ -1,5 +1,13 @@
 # BVH construction measurements on ARM Neoverse-N2
 
+These are historical measurements of the renderer before MIS and smooth shading.
+The measured construction sources are preserved in commit
+[`7dbddce`](https://github.com/parallel-distributed-programming/PathTracerBVH/tree/7dbddcec1dd558de0b4a64b23f0ca9685bb41215).
+Use that revision in a separate checkout to reproduce this experiment and its
+`88c317a` image comparisons. For current integration checks, compare against the
+current pre-change `main` renderer with the same compiler and settings; its
+Cornell-box images intentionally differ from the historical reference.
+
 These measurements were run with AI assistance on the ARM Neoverse-N2 execution environment. The later [Miyabi-C retest](bvh-miyabi-results.md) is reported separately. [Raw samples, summaries and measured source hashes](../bench/results/arm-neoverse-n2-20261201/) are included in the repository.
 
 ## Method

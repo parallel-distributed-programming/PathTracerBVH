@@ -14,6 +14,10 @@
 #include <climits>
 #include <exception>
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
 static void usage(const char* prog) {
   fprintf(stderr,
           "usage: %s [options]\n"
@@ -94,6 +98,13 @@ int main(int argc, char** argv) {
   printf("scene=%d detail=%d triangles=%zu spheres=%zu bvh_nodes=%zu bvh_depth=%d\n", scene_id, detail,
          scene.triangles.size(), scene.spheres.size(), scene.bvh.nodes.size(), scene.bvh.depth());
   printf("size=%dx%d spp=%d max_depth=%d\n", p.width, p.height, p.spp, p.max_depth);
+
+ #ifdef _OPENMP
+  printf("openmp: on, threads=%d\n", omp_get_max_threads());
+#else
+  printf("openmp: off\n");
+#endif
+
   printf("build %.3f s, render %.3f s\n", build_s, render_s);
   printf("scene_generation %.6f s, bvh_build %.6f s (mode=%s, task_cutoff=%d)\n",
          timings.scene_seconds, timings.bvh_seconds,

@@ -73,4 +73,5 @@ caches or reset allocator state. Report original-serial/new-serial/parallel timi
 separately, as well as raw samples, actual threads, cutoff, compiler and hardware.
 
 `SceneBuildTimings` optionally reports scene-generation and BVH time to callers.
+The scene-generation interval includes preparation of the MIS light distribution.
 The command-line total `build` time still covers the entire scene-building call.

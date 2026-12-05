@@ -1,4 +1,5 @@
 #include "scene.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <array>
@@ -26,15 +27,64 @@ int Scene::add_material(const Material& m) {
   return (int)materials.size() - 1;
 }
 
+void Scene::build_lights() {
+  lights.clear();
+  light_cdf.clear();
+  total_light_area = 0.0;
+  for (size_t i = 0; i < triangles.size(); i++) {
+    const Triangle& tri = triangles[i];
+    const Material& m = materials[tri.material];
+    if (m.type != MaterialType::Light || max_component(m.emission) <= 0.0) continue;
+    Vec3 n = cross(tri.v1 - tri.v0, tri.v2 - tri.v0);
+    double twice_area = length(n);
+    if (!(twice_area > 0.0) || !std::isfinite(twice_area)) continue;
+    double area = 0.5 * twice_area;
+    lights.push_back({(int)i, n / twice_area, area});
+    total_light_area += area;
+    light_cdf.push_back(total_light_area);
+  }
+}
+
+bool Scene::sample_light(Rng& rng, LightSample& sample) const {
+  sample = LightSample();
+  if (total_light_area <= 0.0) return false;
+  double target = rng.uniform() * total_light_area;
+  auto it = std::upper_bound(light_cdf.begin(), light_cdf.end(), target);
+  size_t i = std::min((size_t)(it - light_cdf.begin()), lights.size() - 1);
+  const AreaLight& light = lights[i];
+  const Triangle& tri = triangles[light.triangle];
+  double u = std::sqrt(rng.uniform());
+  double v = rng.uniform();
+  sample.p = tri.v0 * (1.0 - u) + tri.v1 * (u * (1.0 - v)) + tri.v2 * (u * v);
+  sample.n = light.normal;
+  sample.emission = materials[tri.material].emission;
+  sample.pdf_area = 1.0 / total_light_area;
+  return true;
+}
+
 bool Scene::intersect(const Ray& r, Hit& hit) const {
   bool found = bvh.intersect(r, triangles, hit);
   for (const Sphere& s : spheres) found |= ::intersect(r, s, hit);
+  if (found && hit.tri_id >= 0 && hit.tri_id < static_cast<int>(tri_normals.size())) {
+    const TriangleNormals& tn = tri_normals[hit.tri_id];
+    Vec3 sn = tn.n0 * (1.0 - hit.u - hit.v) + tn.n1 * hit.u + tn.n2 * hit.v;
+    double len = length(sn);
+    if (len > 0.0 && std::isfinite(len)) hit.n = sn / len;
+    if (dot(hit.n, hit.gn) < 0.0) hit.n = -hit.n;
+  }
   return found;
 }
 
 void add_quad(Scene& s, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int mat) {
+  // Missing normals on manually supplied triangles retain geometric shading.
+  s.tri_normals.resize(s.triangles.size());
   s.triangles.push_back({a, b, c, mat});
   s.triangles.push_back({a, c, d, mat});
+  Vec3 n0 = cross(b - a, c - a), n1 = cross(c - a, d - a);
+  if (length(n0) > 0.0) n0 = normalize(n0);
+  if (length(n1) > 0.0) n1 = normalize(n1);
+  s.tri_normals.push_back({n0, n0, n0});
+  s.tri_normals.push_back({n1, n1, n1});
 }
 
 // Start from an icosahedron, split every triangle into 4 `subdiv` times and
@@ -69,12 +119,18 @@ void add_icosphere(Scene& s, Vec3 center, double r, int subdiv, int mat) {
     }
     f.swap(nf);
   }
+  s.tri_normals.resize(s.triangles.size());
   for (auto& tri : f) {
+    TriangleNormals normals{v[tri[0]], v[tri[1]], v[tri[2]]};
     Triangle T{center + v[tri[0]] * r, center + v[tri[1]] * r, center + v[tri[2]] * r, mat};
     // make sure the winding gives an outward normal (needed for glass)
     Vec3 n = cross(T.v1 - T.v0, T.v2 - T.v0);
-    if (dot(n, T.v0 - center) < 0) std::swap(T.v1, T.v2);
+    if (dot(n, T.v0 - center) < 0) {
+      std::swap(T.v1, T.v2);
+      std::swap(normals.n1, normals.n2);
+    }
     s.triangles.push_back(T);
+    s.tri_normals.push_back(normals);
   }
 }
 
@@ -120,6 +176,7 @@ Scene build_scene(int scene_id, int detail, const BVHBuildOptions& bvh_options,
     fprintf(stderr, "unknown scene id %d\n", scene_id);
     exit(1);
   }
+  s.build_lights();
   const auto bvh_start = Clock::now();
   s.bvh.build(s.triangles, 4, bvh_options);
   const auto bvh_end = Clock::now();
