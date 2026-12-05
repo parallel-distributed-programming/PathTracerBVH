@@ -72,8 +72,12 @@ __device__ bool bvh_intersect_gpu(const BVHDeviceView& bvh, const Ray& r, Hit& h
     const BVHNode& node = bvh.nodes[stack[--sp]];
     if (!node.box.intersect(r, inv_d, kEps, hit.t)) continue;
     if (node.left < 0) {
-      for (int i = node.first; i < node.first + node.count; i++)
-        found |= ::intersect(r, bvh.triangles[bvh.tri_index[i]], hit);
+      for (int i = node.first; i < node.first + node.count; i++) {
+        if (::intersect(r, bvh.triangles[bvh.tri_index[i]], hit)) {
+          hit.tri_id = bvh.tri_index[i];
+          found = true;
+        }
+      }
     } else {
       // BVH::build uses balanced median splits; 64 entries suffice for int counts.
       stack[sp++] = node.right;

@@ -52,8 +52,12 @@ bool BVH::intersect(const Ray& r, const std::vector<Triangle>& tris, Hit& hit) c
     const BVHNode& node = nodes[stack[--sp]];
     if (!node.box.intersect(r, kEps, hit.t)) continue;
     if (node.left < 0) {
-      for (int i = node.first; i < node.first + node.count; i++)
-        found |= ::intersect(r, tris[tri_index[i]], hit);
+      for (int i = node.first; i < node.first + node.count; i++) {
+        if (::intersect(r, tris[tri_index[i]], hit)) {
+          hit.tri_id = tri_index[i];
+          found = true;
+        }
+      }
     } else {
       stack[sp++] = node.right;
       stack[sp++] = node.left;
