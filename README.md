@@ -96,13 +96,8 @@ MIS-weighted because it has no competing light sampler. Triangle emission is
 consistently one-sided, including camera and specular hits; the old BSDF-only
 renderer treated emitters as two-sided.
 
-Run the focused light-sampling, visibility, delta-path and statistical checks with:
-
-```sh
-g++ -std=c++17 -O2 -Wall -Wextra -Isrc/include scripts/check_mis.cc \
-  src/bvh.cc src/scene.cc src/material.cc src/render.cc -o /tmp/check-mis
-/tmp/check-mis
-```
+The following sampling and statistical results were obtained with local-only
+validation harnesses, which are not included in the repository.
 
 Validation of the initial MIS implementation, before smooth shading (g++ 15.2.0, CUDA 12.4):
 
@@ -162,13 +157,8 @@ mesh subdivisions or a general physically reciprocal shading-normal model.
 Continuation and visibility rays use geometric-normal offsets to avoid grazing
 self-intersections. Emission and light-area PDFs always use geometric normals.
 
-Focused checks:
-
-```sh
-g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isrc/include scripts/check_smooth.cc \
-  src/scene.cc src/bvh.cc src/material.cc -o /tmp/check-smooth
-/tmp/check-smooth
-```
+The focused smooth-shading checks below use local-only validation harnesses,
+which are not included in the repository.
 
 Validation (g++ 15.2.0, CUDA 12.4):
 
