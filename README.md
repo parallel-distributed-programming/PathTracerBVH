@@ -44,6 +44,24 @@ built with OpenMP.
 
 A summary of each run is printed on screen; the ray count and checksum must match the first run, and any run that differs is marked.
 
+### Presentation benchmark baseline
+
+The remote tag `presentation-2026-12` points to commit
+`d52782b326aac88b9745d782244fb262c331f31d`, before MIS and smooth shading.
+The presentation's rays per path, timings, checksum and 11.9x speedup refer to
+that renderer and its original measurement settings. To inspect this version
+in a separate checkout:
+
+```sh
+git fetch origin tag presentation-2026-12
+git worktree add --detach ../PathTracerBVH-presentation presentation-2026-12
+```
+
+Rebuild there with the original compiler/flags and repeat the original commands
+on comparable hardware to reproduce the measurements. Benchmarks of the new
+renderer must be rerun and reported separately; the old timings and speedup
+must not be presented as measurements of MIS or smooth shading.
+
 ### CUDA BVH intersections
 
 `make CUDA=1` builds `pt-cuda` with nvcc (C++17) and the CUDA runtime.
@@ -96,8 +114,8 @@ MIS-weighted because it has no competing light sampler. Triangle emission is
 consistently one-sided, including camera and specular hits; the old BSDF-only
 renderer treated emitters as two-sided.
 
-The following sampling and statistical results were obtained with local-only
-validation harnesses, which are not included in the repository.
+The following sampling and statistical results were obtained with
+`tests/check_mis.cc`; build and run commands are listed under Regression tests.
 
 Validation of the initial MIS implementation, before smooth shading (g++ 15.2.0, CUDA 12.4):
 
@@ -157,8 +175,8 @@ mesh subdivisions or a general physically reciprocal shading-normal model.
 Continuation and visibility rays use geometric-normal offsets to avoid grazing
 self-intersections. Emission and light-area PDFs always use geometric normals.
 
-The focused smooth-shading checks below use local-only validation harnesses,
-which are not included in the repository.
+The focused smooth-shading checks use `tests/check_smooth.cc`; build and run
+commands are listed under Regression tests.
 
 Validation (g++ 15.2.0, CUDA 12.4):
 
@@ -181,3 +199,38 @@ Validation (g++ 15.2.0, CUDA 12.4):
 
 Smooth shading changes reflections, not the triangle silhouette. More geometry
 is still needed if coarse mesh outlines are visible.
+
+### Regression tests
+
+Test sources are tracked in `tests/`. From the repository root, run the CPU
+checks using a C++17 compiler (no CUDA toolkit or GPU required):
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isrc/include tests/check_mis.cc \
+  src/bvh.cc src/scene.cc src/material.cc src/render.cc -o /tmp/check-mis
+/tmp/check-mis
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isrc/include tests/check_smooth.cc \
+  src/scene.cc src/bvh.cc src/material.cc -o /tmp/check-smooth
+/tmp/check-smooth
+```
+
+The CUDA checks require nvcc and a compatible NVIDIA GPU:
+
+```sh
+nvcc -std=c++17 -Isrc/include tests/shared_geometry.cu -o /tmp/shared_geometry
+/tmp/shared_geometry
+nvcc -std=c++17 -Isrc/include tests/gpu_bvh_upload.cu \
+  src/gpu_bvh.cu src/bvh.cc src/geometry.cc -o /tmp/gpu_bvh_upload
+/tmp/gpu_bvh_upload
+nvcc -std=c++17 -O3 --fmad=false -Isrc/include tests/gpu_bvh_intersection.cu \
+  src/gpu_bvh.cu src/bvh.cc src/geometry.cc src/scene.cc src/material.cc \
+  -o /tmp/gpu_bvh_intersection
+/tmp/gpu_bvh_intersection
+```
+
+These assert-based checks must be compiled without `-DNDEBUG`. The upload test
+returns exit status 77 when no CUDA device is available; the other CUDA tests
+require an operational device. The checks cover shared math/geometry, buffer
+ownership and upload round trips, and CPU/GPU intersections including geometric
+normals, barycentrics and triangle IDs. The tests directory is not ignored, so
+future test sources can be versioned there as well.
