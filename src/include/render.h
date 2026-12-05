@@ -13,7 +13,7 @@ struct RenderParams {
 };
 
 // Radiance arriving along ray r (one path sample).
-// `rays` is incremented by the number of rays cast (for Mrays/s statistics).
+// `rays` includes continuation rays and NEE visibility rays (for Mrays/s statistics).
 Vec3 trace_path(const Scene& scene, Ray r, const RenderParams& p, Rng& rng, uint64_t& rays);
 
 // Color of pixel (px, py): the average of p.spp path samples.

@@ -14,13 +14,21 @@ struct Ray {
 struct Hit {
   double t = kInf;  // distance along the ray
   Vec3 p;           // hit position
-  Vec3 n;           // geometric normal (normalized, outward for closed objects)
+  Vec3 n;           // shading normal; geometric until Scene interpolates it
+  Vec3 gn;          // outward geometric normal for sidedness and ray offsets
+  double u = 0.0, v = 0.0;
+  int tri_id = -1;
   int material = -1;
+  bool is_triangle = false;
 };
 
 struct Triangle {
   Vec3 v0, v1, v2;  // counter-clockwise seen from outside
   int material;
+};
+
+struct TriangleNormals {
+  Vec3 n0, n1, n2;
 };
 
 struct Sphere {
@@ -114,8 +122,13 @@ HD inline bool intersect(const Ray& r, const Triangle& tri, Hit& hit) {
   if (t <= kEps || t >= hit.t) return false;
   hit.t = t;
   hit.p = r.o + r.d * t;
-  hit.n = normalize(cross(e1, e2));
+  hit.gn = normalize(cross(e1, e2));
+  hit.n = hit.gn;
+  hit.u = u;
+  hit.v = v;
+  hit.tri_id = -1;  // A traversal supplies the scene index.
   hit.material = tri.material;
+  hit.is_triangle = true;
   return true;
 }
 
@@ -133,6 +146,10 @@ HD inline bool intersect(const Ray& r, const Sphere& s, Hit& hit) {
   hit.t = t;
   hit.p = r.o + r.d * t;
   hit.n = (hit.p - s.center) / s.radius;
+  hit.gn = hit.n;
+  hit.tri_id = -1;
+  hit.u = hit.v = 0.0;
   hit.material = s.material;
+  hit.is_triangle = false;
   return true;
 }

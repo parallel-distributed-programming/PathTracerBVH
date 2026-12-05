@@ -13,13 +13,32 @@ struct Camera {
   Ray generate_ray(int px, int py, int width, int height, double jx, double jy) const;
 };
 
+struct AreaLight {
+  int triangle;
+  Vec3 normal;
+  double area;
+};
+
+struct LightSample {
+  Vec3 p, n, emission;
+  double pdf_area = 0.0;
+};
+
 struct Scene {
   std::vector<Material> materials;
   std::vector<Triangle> triangles;
+  std::vector<TriangleNormals> tri_normals;  // Indexed by triangle, outside the BVH.
   std::vector<Sphere> spheres;  // few analytic spheres, intersected linearly
   BVH bvh;
+  std::vector<AreaLight> lights;
+  std::vector<double> light_cdf;
+  double total_light_area = 0.0;
   Camera camera;
   Vec3 background;  // radiance of rays escaping the scene
+
+  // Rebuild after changing triangles or their emissive materials, before rendering.
+  void build_lights();
+  bool sample_light(Rng& rng, LightSample& sample) const;
 
   int add_material(const Material& m);
   bool intersect(const Ray& r, Hit& hit) const;  // BVH triangles + spheres
