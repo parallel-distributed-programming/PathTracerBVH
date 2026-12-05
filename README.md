@@ -13,20 +13,68 @@ make -j
 
 Run `./pt -S 2 -D 3` for the furnace test. Its maximum pixel error should be zero. Use `make clean` to remove the executable and build files.
 
-### OpenMP build
+## OpenMP BVH construction
 
-`make OPENMP=1` builds the OpenMP renderer, which renders image rows in
-parallel. Set the number of threads with `OMP_NUM_THREADS`:
+`make` builds the serial executable `pt`. The separate `make openmp` target
+builds `pt_omp`, enabling both BVH construction and the existing parallel
+renderer. Serial and OpenMP object files are stored separately:
 
 ```sh
-make clean && make -j OPENMP=1
-OMP_NUM_THREADS=8 ./pt -w 256 -h 256 -s 64 -S 1 -o image.ppm
+make -j4 all openmp
+OMP_NUM_THREADS=8 OMP_DYNAMIC=false ./pt_omp -S 1 -D 7 -b omp -c 2048 -w 32 -h 32 -s 16 -o image.ppm
 ```
 
-Changing build modes or compiler flags automatically rebuilds the objects.
-The OpenMP flag is in `OMPFLAGS` (default `-fopenmp`), so setting `CXXFLAGS`
-does not drop it, and other compilers can use their own flag, e.g.
-`OMPFLAGS=-mp` for nvc++.
+The existing `make OPENMP=1` entry point is also supported: it builds the
+OpenMP version as `pt`. A subsequent plain `make` restores the serial `pt`
+without requiring `make clean`; the executable is relinked from the selected
+object directory. `pt_omp` remains the separate OpenMP executable.
+
+```sh
+make -j4 OPENMP=1
+OMP_NUM_THREADS=8 ./pt -b omp -S 1 -w 32 -h 32 -s 16 -o image.ppm
+make -j4
+```
+
+`OMPFLAGS` defaults to `-fopenmp` and is independent of `CXXFLAGS`; other
+compilers can use their own flag, such as `OMPFLAGS=-mp` for nvc++. Changing
+the compiler or compilation flags automatically rebuilds the affected objects. Unchanged builds reuse their existing products.
+
+`-b serial|omp` selects the BVH builder. It defaults to `serial` in a serial
+build and `omp` in an OpenMP build, including `make OPENMP=1`'s `pt`.
+`-c N` sets the task cutoff in triangles (default 2048); subtrees at or below
+this size use ordinary serial recursion. Selecting `-b serial` in an OpenMP
+executable still uses the parallel renderer. A serial executable rejects
+`-b omp`. The renderer schedules rows dynamically with a chunk size of one.
+The output separates scene generation (including light preparation), BVH
+construction and rendering time.
+
+Construction preserves the median split, triangle-index order and flat preorder
+node layout. Node storage is allocated before tasks begin, and each task writes
+only its own node and triangle-index ranges. See [the implementation and data contract](docs/openmp-bvh.md).
+
+```sh
+make -j4 all openmp test
+python3 tests/render_regression.py --repo . --output-dir /tmp/bvh-render-checks
+python3 bench/run_bvh_benchmark.py --repo . --output-dir bench-results \
+  --details 3,5,6,7 --threads 1,2,4,8,16 --cutoffs 512,2048,8192 --repeats 5 --warmups 1
+```
+
+The benchmark compares the original serial builder, the new serial path and the
+OpenMP path using identical geometry and compiler flags. It times only complete
+BVH build calls, including allocation, and saves raw samples and environment metadata.
+The reference revision must exist in the local Git history; shallow checkouts may
+need `git fetch --unshallow` first. Use the reported actual thread counts when
+interpreting results, especially for inputs below the task cutoff.
+Above the cutoff, the reported team size is probed in an untimed parallel region
+with dynamic adjustment disabled; it is not sampled inside the timed builder.
+Inputs at or below the cutoff are built serially and report one thread.
+
+The rendering command above compares the current serial and OpenMP executables.
+Pass `--reference-exe /path/to/baseline/pt` to include a reference renderer
+built from the current `main` before applying this BVH change. The original
+`88c317a` renderer predates MIS and smooth shading and is only suitable for
+reproducing the historical experiment. See [the Miyabi-C measurements](docs/bvh-miyabi-results.md)
+for the completed experiment, validation results and reproduction details.
 
 ### Benchmarks
 
@@ -35,9 +83,9 @@ make clean && make -j OPENMP=1
 THREADS="1 2 4 8 16" REPS=3 bash scripts/bench.sh -S 1 -D 5 -w 128 -h 128 -s 64 > results.csv
 ```
 
-`scripts/bench.sh` runs `./pt` for each thread count and repetition and 
+`scripts/bench.sh` runs `./pt` for each thread count and repetition and
 prints one CSV row per run: host, OpenMP on/off, threads, scene settings,
-build and render time, rays, Mrays/s, checksum, the furnace error for 
+build and render time, rays, Mrays/s, checksum, the furnace error for
 scene 2, and RMSE when -r is given.
 Every value is read from pt's own output, so a row also shows whether pt was
 built with OpenMP.
@@ -87,7 +135,7 @@ floating-point flags (default `-O3 --fmad=false`). Set `CUDA_ARCH`, for example
 project include path are supplied independently of those flags. Host compilation
 uses `CXX`, `CPPFLAGS` and `CXXFLAGS`; linking accepts `LDFLAGS` and `LDLIBS`
 (the CUDA link uses nvcc, so `LDFLAGS` must be compatible with it).
-`make clean` removes both executables and all build products.
+`make clean` removes `pt`, `pt_omp`, `pt-cuda` and all build products.
 
 Implementation files are in `src/`, and headers are in `src/include/`. See the [assignment and command-line options](src/problem.md).
 

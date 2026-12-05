@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "serial_cases": 45,
+  "parallel_cases": 1440,
+  "ray_checks": 203610,
+  "render_configurations": 27,
+  "invalid_cli_cases": 6,
+  "reference_commit": "88c317a91d5e7869f078874d3b87079432821742",
+  "asan_ubsan": "passed with ASAN_OPTIONS=detect_leaks=0",
+  "leak_detection": "unavailable: LeakSanitizer cannot run under the execution environment ptrace; original diagnostic saved",
+  "notes": [
+    "Tree fields and triangle indices match bit for bit between serial and OpenMP builds.",
+    "Brute force shares the existing primitive intersection implementation.",
+    "Performance matrix: 68 configurations, 5 measured runs each, one warmup.",
+    "Independent code review found no blocking issues; two documentation clarifications were applied."
+  ]
+}

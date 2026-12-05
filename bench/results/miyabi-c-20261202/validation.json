@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "independent_raw_data_recalculation": true,
+  "configurations": 68,
+  "samples": 340,
+  "source_matches_previous_ARM_experiment": true,
+  "source_unchanged_during_run": true,
+  "parallel_build_checks": 1440,
+  "ray_checks": 203610,
+  "render_configurations": 27,
+  "pbs_exit_status": 0,
+  "figures_visually_checked": true,
+  "sanitizers_rerun_on_miyabi": false
+}

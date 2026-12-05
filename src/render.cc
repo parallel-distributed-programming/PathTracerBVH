@@ -111,7 +111,7 @@ std::vector<Vec3> render(const Scene& scene, const RenderParams& p, uint64_t& ra
   // Rows run in parallel: each pixel is written by exactly one thread,
   // and per-thread ray counts are summed by the reduction.
 #ifdef _OPENMP
-  #pragma omp parallel for schedule(dynamic) reduction(+:rays)
+  #pragma omp parallel for schedule(dynamic, 1) reduction(+:rays)
 #endif
   for (int py = 0; py < p.height; py++) {
     for (int px = 0; px < p.width; px++) {
