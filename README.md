@@ -23,10 +23,10 @@ make clean && make -j OPENMP=1
 OMP_NUM_THREADS=8 ./pt -w 256 -h 256 -s 64 -S 1 -o image.ppm
 ```
 
-Run `make clean` whenever you switch between the serial and the OpenMP
-build: make does not rebuild when only the options change. The OpenMP flag
-is in `OMPFLAGS` (default `-fopenmp`), so setting `CXXFLAGS` does not drop
-it, and other compilers can use their own flag, e.g. `OMPFLAGS=-mp` for nvc++.
+Changing build modes or compiler flags automatically rebuilds the objects.
+The OpenMP flag is in `OMPFLAGS` (default `-fopenmp`), so setting `CXXFLAGS`
+does not drop it, and other compilers can use their own flag, e.g.
+`OMPFLAGS=-mp` for nvc++.
 
 ### Benchmarks
 
@@ -43,6 +43,33 @@ Every value is read from pt's own output, so a row also shows whether pt was
 built with OpenMP.
 
 A summary of each run is printed on screen; the ray count and checksum must match the first run, and any run that differs is marked.
+
+### CUDA BVH intersections
+
+`make CUDA=1` builds `pt-cuda` with nvcc (C++17) and the CUDA runtime.
+`GpuBVH::upload()` copies the CPU-built BVH and triangles to the device.
+`intersect_rays_gpu()` returns one closest triangle hit per ray; a miss has
+`t = kInf` and `material = -1`. The function returns false on a CUDA error
+and preserves the previous output. `pt-cuda` still runs the CPU renderer;
+the batch interface can be called independently. CUDA builds default to
+`--fmad=false` to avoid fused multiply-add rounding changing material selection
+for rays exactly on shared triangle edges. The default `make` requires only
+a C++17 compiler; it does not invoke nvcc or link the CUDA runtime.
+
+```sh
+make -j4                             # CPU: ./pt
+make -j4 OPENMP=1                    # CPU with OpenMP: ./pt
+make -j4 CUDA=1                      # CUDA batch support: ./pt-cuda
+make -j4 CUDA=1 OPENMP=1             # CUDA batch support + OpenMP renderer
+```
+
+`NVCC` selects the CUDA compiler; `NVCCFLAGS` supplies its optimization and
+floating-point flags (default `-O3 --fmad=false`). Set `CUDA_ARCH`, for example
+`make CUDA=1 CUDA_ARCH=sm_86`, to choose the GPU architecture. C++17 and the
+project include path are supplied independently of those flags. Host compilation
+uses `CXX`, `CPPFLAGS` and `CXXFLAGS`; linking accepts `LDFLAGS` and `LDLIBS`
+(the CUDA link uses nvcc, so `LDFLAGS` must be compatible with it).
+`make clean` removes both executables and all build products.
 
 Implementation files are in `src/`, and headers are in `src/include/`. See the [assignment and command-line options](src/problem.md).
 

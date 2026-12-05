@@ -5,3 +5,6 @@
 /.vs
 *.csv
 *.ini
+
+/pt-cuda
+/tests/
