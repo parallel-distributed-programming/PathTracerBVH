@@ -248,6 +248,16 @@ Validation (g++ 15.2.0, CUDA 12.4):
 Smooth shading changes reflections, not the triangle silhouette. More geometry
 is still needed if coarse mesh outlines are visible.
 
+### Code shared with CUDA kernels
+
+The RNG (`rng.h`), the BSDFs (`material_impl.h`) and the camera, light-sampling
+and shading-normal code (`scene_impl.h`) are `HD` functions that compile for
+both the CPU and the GPU. The CPU entry points in `material.cc` and `scene.cc`
+are thin wrappers around them, so CPU output is unchanged and future kernels
+reuse the same formulas instead of a second copy. Edit the formulas in the
+`*_impl.h` headers, and use `hd_max`, `hd_clamp` and `hd_isfinite` from `hd.h`
+in shared code instead of their `std::` versions, which are host-only.
+
 ### Regression tests
 
 Test sources are tracked in `tests/`. From the repository root, run the CPU
@@ -274,11 +284,16 @@ nvcc -std=c++17 -O3 --fmad=false -Isrc/include tests/gpu_bvh_intersection.cu \
   src/gpu_bvh.cu src/bvh.cc src/geometry.cc src/scene.cc src/material.cc \
   -o /tmp/gpu_bvh_intersection
 /tmp/gpu_bvh_intersection
+nvcc -std=c++17 -O3 --fmad=false -Isrc/include tests/shared_shading.cu \
+  src/scene.cc src/bvh.cc src/material.cc src/geometry.cc -o /tmp/shared_shading
+/tmp/shared_shading
 ```
 
 These assert-based checks must be compiled without `-DNDEBUG`. The upload test
 returns exit status 77 when no CUDA device is available; the other CUDA tests
 require an operational device. The checks cover shared math/geometry, buffer
 ownership and upload round trips, and CPU/GPU intersections including geometric
-normals, barycentrics and triangle IDs. The tests directory is not ignored, so
+normals, barycentrics and triangle IDs. `shared_shading.cu` runs the shared RNG,
+BSDF, camera, light-sampling and shading-normal code in a kernel and compares it
+with the host results. The tests directory is not ignored, so
 future test sources can be versioned there as well.

@@ -2,12 +2,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
-
-#ifdef __CUDACC__
-#define HD __host__ __device__
-#else
-#define HD
-#endif
+#include "hd.h"
 
 struct Vec3 {
   double x, y, z;
