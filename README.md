@@ -120,14 +120,17 @@ and preserves the previous output. `pt-cuda` still runs the CPU renderer;
 the batch interface can be called independently. CUDA builds default to
 `--fmad=false` to avoid fused multiply-add rounding changing material selection
 for rays exactly on shared triangle edges. Their host objects are compiled
-separately by `CUDA_HOST_CXX` (default `g++`, also passed to nvcc as `-ccbin`)
-with `CUDA_HOSTFLAGS` (default `-ffp-contract=off`). They do not use `CXX`, which
-Miyabi's `nvidia` module sets to nvc++: nvc++ objects need NVHPC runtime
-libraries that the nvcc link does not provide. Compilers on aarch64 (Miyabi-G's
-Grace CPU) fuse `a*b+c` into FMA by default; without these flags,
-CPU and GPU intersections can disagree at shared edges. Plain `pt` builds are
-not affected, so on aarch64 the CPU renderer inside `pt-cuda` may produce a
-different checksum than `pt`. The default `make` requires only
+separately by `CUDA_HOST_CXX` (default `g++`, also passed to nvcc as `-ccbin`),
+not by `CXX`: Miyabi's `nvidia` module sets `CXX` to nvc++, whose objects need
+NVHPC runtime libraries that the nvcc link does not provide. Plain `pt` builds
+still use `CXX`.
+
+Host compilers on aarch64 (such as Miyabi-G's Grace CPU) fuse `a*b+c` into FMA
+by default, so host and device results can differ in the last bits. A ray
+through an edge shared by two triangles may then hit a different, equally
+valid triangle on each side; the intersection test accepts such shared-edge
+ties. Full CPU and GPU renders are therefore compared statistically (furnace
+test, mean color, RMSE against a reference), not by checksum. The default `make` requires only
 a C++17 compiler; it does not invoke nvcc or link the CUDA runtime.
 
 ```sh
@@ -278,7 +281,7 @@ nvcc -std=c++17 -Isrc/include tests/shared_geometry.cu -o /tmp/shared_geometry
 nvcc -std=c++17 -Isrc/include tests/gpu_bvh_upload.cu \
   src/gpu_bvh.cu src/bvh.cc src/geometry.cc -o /tmp/gpu_bvh_upload
 /tmp/gpu_bvh_upload
-nvcc -std=c++17 -O3 --fmad=false -Xcompiler -ffp-contract=off -Isrc/include tests/gpu_bvh_intersection.cu \
+nvcc -std=c++17 -O3 --fmad=false -Isrc/include tests/gpu_bvh_intersection.cu \
   src/gpu_bvh.cu src/bvh.cc src/geometry.cc src/scene.cc src/material.cc \
   -o /tmp/gpu_bvh_intersection
 /tmp/gpu_bvh_intersection
