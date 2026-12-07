@@ -1,4 +1,4 @@
-#include "scene.h"
+#include "scene_impl.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -6,20 +6,8 @@
 #include <map>
 #include <chrono>
 
-static const double kPi = 3.14159265358979323846;
-
 Ray Camera::generate_ray(int px, int py, int width, int height, double jx, double jy) const {
-  Vec3 f = normalize(look_at - eye);
-  Vec3 r = normalize(cross(f, up));
-  Vec3 u = cross(r, f);
-  double h = std::tan(vfov_deg * kPi / 360.0);
-  double aspect = (double)width / height;
-  double sx = (2.0 * (px + jx) / width - 1.0) * aspect * h;
-  double sy = (1.0 - 2.0 * (py + jy) / height) * h;
-  Ray ray;
-  ray.o = eye;
-  ray.d = normalize(f + r * sx + u * sy);
-  return ray;
+  return scene_impl::camera_ray(*this, px, py, width, height, jx, jy);
 }
 
 int Scene::add_material(const Material& m) {
@@ -46,32 +34,16 @@ void Scene::build_lights() {
 }
 
 bool Scene::sample_light(Rng& rng, LightSample& sample) const {
-  sample = LightSample();
-  if (total_light_area <= 0.0) return false;
-  double target = rng.uniform() * total_light_area;
-  auto it = std::upper_bound(light_cdf.begin(), light_cdf.end(), target);
-  size_t i = std::min((size_t)(it - light_cdf.begin()), lights.size() - 1);
-  const AreaLight& light = lights[i];
-  const Triangle& tri = triangles[light.triangle];
-  double u = std::sqrt(rng.uniform());
-  double v = rng.uniform();
-  sample.p = tri.v0 * (1.0 - u) + tri.v1 * (u * (1.0 - v)) + tri.v2 * (u * v);
-  sample.n = light.normal;
-  sample.emission = materials[tri.material].emission;
-  sample.pdf_area = 1.0 / total_light_area;
-  return true;
+  return scene_impl::sample_light(lights.data(), light_cdf.data(), static_cast<int>(lights.size()),
+                                  total_light_area, triangles.data(), materials.data(), rng,
+                                  sample);
 }
 
 bool Scene::intersect(const Ray& r, Hit& hit) const {
   bool found = bvh.intersect(r, triangles, hit);
-  for (const Sphere& s : spheres) found |= ::intersect(r, s, hit);
-  if (found && hit.tri_id >= 0 && hit.tri_id < static_cast<int>(tri_normals.size())) {
-    const TriangleNormals& tn = tri_normals[hit.tri_id];
-    Vec3 sn = tn.n0 * (1.0 - hit.u - hit.v) + tn.n1 * hit.u + tn.n2 * hit.v;
-    double len = length(sn);
-    if (len > 0.0 && std::isfinite(len)) hit.n = sn / len;
-    if (dot(hit.n, hit.gn) < 0.0) hit.n = -hit.n;
-  }
+  found |= scene_impl::intersect_spheres(spheres.data(), static_cast<int>(spheres.size()), r, hit);
+  if (found)
+    scene_impl::apply_smooth_normal(tri_normals.data(), static_cast<int>(tri_normals.size()), hit);
   return found;
 }
 
