@@ -119,7 +119,12 @@ must not be presented as measurements of MIS or smooth shading.
 and preserves the previous output. `pt-cuda` still runs the CPU renderer;
 the batch interface can be called independently. CUDA builds default to
 `--fmad=false` to avoid fused multiply-add rounding changing material selection
-for rays exactly on shared triangle edges. The default `make` requires only
+for rays exactly on shared triangle edges. Their host objects are compiled
+separately with `CUDA_HOSTFLAGS` (default `-ffp-contract=off`), because GCC on
+aarch64 (Miyabi-G's Grace CPU) fuses `a*b+c` into FMA by default; without it,
+CPU and GPU intersections can disagree at shared edges. Plain `pt` builds are
+not affected, so on aarch64 the CPU renderer inside `pt-cuda` may produce a
+different checksum than `pt`. The default `make` requires only
 a C++17 compiler; it does not invoke nvcc or link the CUDA runtime.
 
 ```sh
@@ -270,7 +275,7 @@ nvcc -std=c++17 -Isrc/include tests/shared_geometry.cu -o /tmp/shared_geometry
 nvcc -std=c++17 -Isrc/include tests/gpu_bvh_upload.cu \
   src/gpu_bvh.cu src/bvh.cc src/geometry.cc -o /tmp/gpu_bvh_upload
 /tmp/gpu_bvh_upload
-nvcc -std=c++17 -O3 --fmad=false -Isrc/include tests/gpu_bvh_intersection.cu \
+nvcc -std=c++17 -O3 --fmad=false -Xcompiler -ffp-contract=off -Isrc/include tests/gpu_bvh_intersection.cu \
   src/gpu_bvh.cu src/bvh.cc src/geometry.cc src/scene.cc src/material.cc \
   -o /tmp/gpu_bvh_intersection
 /tmp/gpu_bvh_intersection
