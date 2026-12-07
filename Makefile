@@ -4,12 +4,12 @@ NVCC ?= nvcc
 # Match the CPU baseline at shared triangle edges.
 NVCCFLAGS ?= -O3 --fmad=false
 CUDA_ARCH ?=
-# Host code in CUDA builds must round like the device (--fmad=false): aarch64
-# compilers such as GCC or nvc++ on Grace contract a*b+c into FMA by default.
-# CUDA_HOSTFLAGS goes to $(CXX) (nvc++ is the default with Miyabi's nvidia
-# module); NVCC_HOSTFLAGS goes to nvcc's host compiler (GCC unless -ccbin).
-CUDA_HOSTFLAGS ?= $(if $(findstring nvc++,$(notdir $(CXX))),-Mnofma -Kieee,-ffp-contract=off)
-NVCC_HOSTFLAGS ?= -ffp-contract=off
+# CUDA builds compile their host objects with nvcc's default host compiler, so
+# they link with nvcc (nvc++ objects need NVHPC runtime libraries). The host
+# code must round like the device (--fmad=false): aarch64 compilers such as GCC
+# on Grace contract a*b+c into FMA by default.
+CUDA_HOST_CXX ?= g++
+CUDA_HOSTFLAGS ?= -ffp-contract=off
 cuda_arch_flags := $(if $(CUDA_ARCH),-arch=$(CUDA_ARCH))
 
 sources := bvh.cc geometry.cc image.cc main.cc material.cc render.cc scene.cc
@@ -19,7 +19,7 @@ cuda_serial_objects := $(sources:%.cc=build/cuda-serial/%.o)
 cuda_omp_objects := $(sources:%.cc=build/cuda-omp/%.o)
 test_sources := tests/bvh_test.cc src/bvh.cc src/geometry.cc src/scene.cc
 host_config_vars := CXX CXXFLAGS CPPFLAGS LDFLAGS LDLIBS
-cuda_config_vars := NVCC NVCCFLAGS CUDA_ARCH NVCC_HOSTFLAGS CPPFLAGS LDFLAGS LDLIBS
+cuda_config_vars := NVCC NVCCFLAGS CUDA_ARCH CUDA_HOST_CXX CUDA_HOSTFLAGS CPPFLAGS LDFLAGS LDLIBS
 
 ifeq ($(OPENMP),1)
 pt_objects := $(omp_objects)
@@ -50,7 +50,7 @@ pt_omp: $(omp_objects) Makefile build/omp/config
 	$(CXX) $(CXXFLAGS) $(OMPFLAGS) $(LDFLAGS) -o $@ $(omp_objects) $(LDLIBS)
 
 pt-cuda: $(pt_cuda_objects) build/cuda/gpu_bvh.o Makefile build/pt-cuda-config
-	$(NVCC) -std=c++17 $(NVCCFLAGS) $(cuda_arch_flags) $(addprefix -Xcompiler=,$(pt_ompflags)) $(LDFLAGS) -o $@ $(pt_cuda_objects) build/cuda/gpu_bvh.o -lcudart $(LDLIBS)
+	$(NVCC) -std=c++17 $(NVCCFLAGS) $(cuda_arch_flags) -ccbin=$(CUDA_HOST_CXX) $(addprefix -Xcompiler=,$(pt_ompflags)) $(LDFLAGS) -o $@ $(pt_cuda_objects) build/cuda/gpu_bvh.o -lcudart $(LDLIBS)
 
 build/serial/%.o: src/%.cc Makefile build/serial/config | build/serial
 	$(CXX) -Isrc/include $(CPPFLAGS) -std=c++17 $(CXXFLAGS) -MMD -MP -c $< -o $@
@@ -60,18 +60,18 @@ build/omp/%.o: src/%.cc Makefile build/omp/config | build/omp
 
 # CUDA builds keep separate host objects, so plain `pt` keeps its checksums.
 build/cuda-serial/%.o: src/%.cc Makefile build/cuda-serial/config | build/cuda-serial
-	$(CXX) -Isrc/include $(CPPFLAGS) -std=c++17 $(CXXFLAGS) $(CUDA_HOSTFLAGS) -MMD -MP -c $< -o $@
+	$(CUDA_HOST_CXX) -Isrc/include $(CPPFLAGS) -std=c++17 $(CXXFLAGS) $(CUDA_HOSTFLAGS) -MMD -MP -c $< -o $@
 
 build/cuda-omp/%.o: src/%.cc Makefile build/cuda-omp/config | build/cuda-omp
-	$(CXX) -Isrc/include $(CPPFLAGS) -std=c++17 $(CXXFLAGS) $(OMPFLAGS) $(CUDA_HOSTFLAGS) -MMD -MP -c $< -o $@
+	$(CUDA_HOST_CXX) -Isrc/include $(CPPFLAGS) -std=c++17 $(CXXFLAGS) $(OMPFLAGS) $(CUDA_HOSTFLAGS) -MMD -MP -c $< -o $@
 
 build/cuda/gpu_bvh.o: src/gpu_bvh.cu Makefile build/cuda/config | build/cuda
-	$(NVCC) -std=c++17 $(NVCCFLAGS) $(cuda_arch_flags) $(addprefix -Xcompiler=,$(NVCC_HOSTFLAGS)) -Isrc/include $(CPPFLAGS) -MMD -MP -c $< -o $@
+	$(NVCC) -std=c++17 $(NVCCFLAGS) $(cuda_arch_flags) -ccbin=$(CUDA_HOST_CXX) $(addprefix -Xcompiler=,$(CUDA_HOSTFLAGS)) -Isrc/include $(CPPFLAGS) -MMD -MP -c $< -o $@
 
 # Only replace a stamp when its configuration changes, preserving no-op builds.
 build/serial/config build/omp/config build/cuda-serial/config build/cuda-omp/config: FORCE
 	@mkdir -p $(@D)
-	@printf '%s\n' $(foreach var,$(host_config_vars),$(call shell_quote,$(var)=$($(var)))) $(call shell_quote,OMPFLAGS=$(if $(findstring omp/,$@),$(OMPFLAGS))) $(if $(findstring cuda-,$@),$(call shell_quote,CUDA_HOSTFLAGS=$(CUDA_HOSTFLAGS))) > $@.tmp
+	@printf '%s\n' $(foreach var,$(host_config_vars),$(call shell_quote,$(var)=$($(var)))) $(call shell_quote,OMPFLAGS=$(if $(findstring omp/,$@),$(OMPFLAGS))) $(if $(findstring cuda-,$@),$(call shell_quote,CUDA_HOST_CXX=$(CUDA_HOST_CXX)) $(call shell_quote,CUDA_HOSTFLAGS=$(CUDA_HOSTFLAGS))) > $@.tmp
 	@if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv -f $@.tmp $@; fi
 
 build/cuda/config: FORCE
