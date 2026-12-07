@@ -5,8 +5,11 @@ NVCC ?= nvcc
 NVCCFLAGS ?= -O3 --fmad=false
 CUDA_ARCH ?=
 # Host code in CUDA builds must round like the device (--fmad=false): aarch64
-# compilers such as GCC on Grace contract a*b+c into FMA by default.
-CUDA_HOSTFLAGS ?= -ffp-contract=off
+# compilers such as GCC or nvc++ on Grace contract a*b+c into FMA by default.
+# CUDA_HOSTFLAGS goes to $(CXX) (nvc++ is the default with Miyabi's nvidia
+# module); NVCC_HOSTFLAGS goes to nvcc's host compiler (GCC unless -ccbin).
+CUDA_HOSTFLAGS ?= $(if $(findstring nvc++,$(notdir $(CXX))),-Mnofma -Kieee,-ffp-contract=off)
+NVCC_HOSTFLAGS ?= -ffp-contract=off
 cuda_arch_flags := $(if $(CUDA_ARCH),-arch=$(CUDA_ARCH))
 
 sources := bvh.cc geometry.cc image.cc main.cc material.cc render.cc scene.cc
@@ -16,7 +19,7 @@ cuda_serial_objects := $(sources:%.cc=build/cuda-serial/%.o)
 cuda_omp_objects := $(sources:%.cc=build/cuda-omp/%.o)
 test_sources := tests/bvh_test.cc src/bvh.cc src/geometry.cc src/scene.cc
 host_config_vars := CXX CXXFLAGS CPPFLAGS LDFLAGS LDLIBS
-cuda_config_vars := NVCC NVCCFLAGS CUDA_ARCH CUDA_HOSTFLAGS CPPFLAGS LDFLAGS LDLIBS
+cuda_config_vars := NVCC NVCCFLAGS CUDA_ARCH NVCC_HOSTFLAGS CPPFLAGS LDFLAGS LDLIBS
 
 ifeq ($(OPENMP),1)
 pt_objects := $(omp_objects)
@@ -63,7 +66,7 @@ build/cuda-omp/%.o: src/%.cc Makefile build/cuda-omp/config | build/cuda-omp
 	$(CXX) -Isrc/include $(CPPFLAGS) -std=c++17 $(CXXFLAGS) $(OMPFLAGS) $(CUDA_HOSTFLAGS) -MMD -MP -c $< -o $@
 
 build/cuda/gpu_bvh.o: src/gpu_bvh.cu Makefile build/cuda/config | build/cuda
-	$(NVCC) -std=c++17 $(NVCCFLAGS) $(cuda_arch_flags) $(addprefix -Xcompiler=,$(CUDA_HOSTFLAGS)) -Isrc/include $(CPPFLAGS) -MMD -MP -c $< -o $@
+	$(NVCC) -std=c++17 $(NVCCFLAGS) $(cuda_arch_flags) $(addprefix -Xcompiler=,$(NVCC_HOSTFLAGS)) -Isrc/include $(CPPFLAGS) -MMD -MP -c $< -o $@
 
 # Only replace a stamp when its configuration changes, preserving no-op builds.
 build/serial/config build/omp/config build/cuda-serial/config build/cuda-omp/config: FORCE

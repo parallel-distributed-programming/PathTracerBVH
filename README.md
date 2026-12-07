@@ -120,8 +120,10 @@ and preserves the previous output. `pt-cuda` still runs the CPU renderer;
 the batch interface can be called independently. CUDA builds default to
 `--fmad=false` to avoid fused multiply-add rounding changing material selection
 for rays exactly on shared triangle edges. Their host objects are compiled
-separately with `CUDA_HOSTFLAGS` (default `-ffp-contract=off`), because GCC on
-aarch64 (Miyabi-G's Grace CPU) fuses `a*b+c` into FMA by default; without it,
+separately with `CUDA_HOSTFLAGS` (`-ffp-contract=off`, or `-Mnofma -Kieee` when
+`CXX` is nvc++, as with Miyabi's `nvidia` module), and nvcc's host compiler gets
+`NVCC_HOSTFLAGS` (`-ffp-contract=off`). Compilers on aarch64 (Miyabi-G's Grace
+CPU) fuse `a*b+c` into FMA by default; without these flags,
 CPU and GPU intersections can disagree at shared edges. Plain `pt` builds are
 not affected, so on aarch64 the CPU renderer inside `pt-cuda` may produce a
 different checksum than `pt`. The default `make` requires only
